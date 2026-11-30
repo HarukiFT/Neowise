@@ -3,33 +3,619 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Входящие заявки</title>
+  <title>Входящие заявки — AI-помощник</title>
   <style>
-    body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
-    textarea { box-sizing: border-box; display: block; width: 100%; margin: .5rem 0; padding: .5rem; font: inherit; }
-    button { padding: .4rem .8rem; font: inherit; }
-    pre { white-space: pre-wrap; }
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --ready-bg: #ecfdf5;
+      --ready-border: #a7f3d0;
+      --ready-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --warn-text: #92400e;
+      --error-bg: #fef2f2;
+      --error-border: #fca5a5;
+      --error-text: #991b1b;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 2.5rem 1rem 3.5rem;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.06), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 44rem;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 1.5rem;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.65rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #dbeafe;
+      color: #1d4ed8;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #2563eb;
+    }
+
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+      max-width: 38rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card + .card {
+      margin-top: 1rem;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+
+    .shortcut {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 7.5rem;
+      padding: 0.8rem 0.95rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      font: inherit;
+      color: var(--text);
+      resize: vertical;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea::placeholder {
+      color: #94a3b8;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.75rem;
+    }
+
+    .samples-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-right: 0.15rem;
+    }
+
+    .chip {
+      padding: 0.24rem 0.58rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: #475569;
+      font: 500 0.79rem/1.3 inherit;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .chip:hover {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: var(--primary);
+    }
+
+    .chip--warn:hover {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #b45309;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 1.05rem;
+      padding-top: 1rem;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.6rem 1.15rem;
+      border: 0;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #ffffff;
+      font: 600 0.92rem/1.3 inherit;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+      transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.56rem 0.9rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--surface);
+      color: #334155;
+      font: 500 0.88rem/1.3 inherit;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn-copy {
+      padding: 0.35rem 0.7rem;
+      font-size: 0.82rem;
+    }
+
+    #result-panel {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .status-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 1rem 1.35rem;
+      border-bottom: 1px solid transparent;
+    }
+
+    .status-banner[data-kind="ready"] {
+      background: var(--ready-bg);
+      border-bottom-color: var(--ready-border);
+      color: var(--ready-text);
+    }
+
+    .status-banner[data-kind="manual_review"] {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .status-banner[data-kind="invalid_input"] {
+      background: var(--error-bg);
+      color: var(--error-text);
+    }
+
+    .status-icon {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+    }
+
+    .status-title {
+      margin: 0 0 0.15rem;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .status-message {
+      margin: 0;
+      font-size: 0.89rem;
+      opacity: 0.92;
+    }
+
+    .result-grid {
+      padding: 1.25rem 1.35rem 1.35rem;
+      display: grid;
+      gap: 1.05rem;
+    }
+
+    .section-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .field-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .topic-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .draft-box {
+      display: block;
+      width: 100%;
+      min-height: 5.5rem;
+      margin: 0;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      font: 0.95rem/1.6 inherit;
+      color: var(--text);
+      resize: vertical;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .draft-box:focus {
+      outline: none;
+      background: var(--surface);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .draft-note {
+      margin-top: 0.55rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
-  <h1>Входящие заявки</h1>
-  <form>
-    <label for="message">Текст заявки</label>
-    <textarea id="message" rows="4"></textarea>
-    <button type="submit">Разобрать заявку</button>
-  </form>
-  <pre id="result" aria-live="polite"></pre>
+  <main>
+    <header>
+      <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Neowise · Помощник менеджера</div>
+      <h1>Входящие заявки</h1>
+      <p class="subtitle">AI определяет тему обращения и готовит черновик ответа. Финальное решение и отправка всегда за менеджером.</p>
+    </header>
+
+    <section class="card">
+      <form id="triage-form" novalidate>
+        <div class="field-header">
+          <label for="message">Текст заявки</label>
+          <span class="shortcut">Ctrl+Enter для отправки</span>
+        </div>
+
+        <textarea
+          id="message"
+          rows="4"
+          placeholder="Например: Добрый день! Подскажите, когда приедет доставка заказа №482?"
+        ></textarea>
+
+        <div class="samples" aria-label="Примеры заявок для проверки">
+          <span class="samples-label">Примеры:</span>
+          <button type="button" class="chip" data-sample="Подскажите, когда приедет доставка заказа №482?">Доставка</button>
+          <button type="button" class="chip" data-sample="Подскажите стоимость подключения тарифа на 20 сотрудников?">Стоимость</button>
+          <button type="button" class="chip" data-sample="Здравствуйте, подскажите график работы поддержки.">Другое</button>
+          <button type="button" class="chip chip--warn" data-sample="Проверьте статус заказа [timeout]">Таймаут</button>
+          <button type="button" class="chip chip--warn" data-sample="Нужна консультация [error]">Ошибка AI</button>
+          <button type="button" class="chip chip--warn" data-sample="Хочу оформить возврат [bad-topic]">Сбой темы</button>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="submit-btn" class="btn-primary">Разобрать заявку</button>
+          <button type="button" id="clear-btn" class="btn-secondary">Очистить</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="result-panel" class="card" aria-live="polite" hidden>
+      <div id="status-banner" class="status-banner" data-kind="">
+        <svg id="icon-ready" class="status-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" hidden>
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+        </svg>
+        <svg id="icon-warn" class="status-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" hidden>
+          <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+        </svg>
+        <svg id="icon-error" class="status-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" hidden>
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+        </svg>
+        <div>
+          <p id="status-title" class="status-title"></p>
+          <p id="status-message" class="status-message"></p>
+        </div>
+      </div>
+
+      <div id="ready-details" class="result-grid" hidden>
+        <div>
+          <div class="section-row">
+            <span class="field-label">Тема обращения</span>
+          </div>
+          <span id="topic-value" class="topic-badge"></span>
+        </div>
+
+        <div>
+          <div class="section-row">
+            <label for="draft-value" class="field-label">Черновик ответа</label>
+            <button type="button" id="copy-btn" class="btn-secondary btn-copy">Скопировать черновик</button>
+          </div>
+          <textarea id="draft-value" class="draft-box" rows="3"></textarea>
+          <div class="draft-note">Проверьте и при необходимости отредактируйте текст перед отправкой клиенту.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
   <script type="module">
-    const form = document.querySelector("form");
-    const result = document.querySelector("#result");
-    form.addEventListener("submit", async (event) => {
+    const TOPIC_LABELS = {
+      delivery: "Доставка (delivery)",
+      pricing: "Стоимость (pricing)",
+      other: "Другое (other)",
+    };
+
+    const form = document.querySelector("#triage-form");
+    const messageInput = document.querySelector("#message");
+    const submitBtn = document.querySelector("#submit-btn");
+    const clearBtn = document.querySelector("#clear-btn");
+    const resultPanel = document.querySelector("#result-panel");
+    const statusBanner = document.querySelector("#status-banner");
+    const statusTitle = document.querySelector("#status-title");
+    const statusMessage = document.querySelector("#status-message");
+    const readyDetails = document.querySelector("#ready-details");
+    const topicValue = document.querySelector("#topic-value");
+    const draftValue = document.querySelector("#draft-value");
+    const copyBtn = document.querySelector("#copy-btn");
+
+    const icons = {
+      ready: document.querySelector("#icon-ready"),
+      manual_review: document.querySelector("#icon-warn"),
+      invalid_input: document.querySelector("#icon-error"),
+    };
+
+    let activeController = null;
+
+    function clearDraftAndTopic() {
+      topicValue.textContent = "";
+      draftValue.value = "";
+      readyDetails.hidden = true;
+      copyBtn.textContent = "Скопировать черновик";
+    }
+
+    function showStatus(kind, title, message) {
+      resultPanel.hidden = false;
+      statusBanner.dataset.kind = kind;
+      statusTitle.textContent = title;
+      statusMessage.textContent = message;
+      for (const [key, icon] of Object.entries(icons)) {
+        icon.hidden = key !== kind;
+      }
+    }
+
+    function renderReady(topic, draft) {
+      showStatus(
+        "ready",
+        "Черновик готов",
+        "Проверьте предложенную тему и текст ответа перед отправкой клиенту.",
+      );
+      topicValue.textContent = TOPIC_LABELS[topic] ?? topic;
+      draftValue.value = draft;
+      readyDetails.hidden = false;
+      copyBtn.textContent = "Скопировать черновик";
+    }
+
+    function renderManualReview(
+      message = "AI-помощник не смог подготовить корректный ответ (превышено время ожидания или произошёл сбой). Разберите заявку вручную.",
+    ) {
+      clearDraftAndTopic();
+      showStatus("manual_review", "Требуется ручной разбор", message);
+    }
+
+    function renderInvalidInput() {
+      clearDraftAndTopic();
+      showStatus(
+        "invalid_input",
+        "Введите текст заявки",
+        "Поле заявки не может быть пустым. Вставьте обращение клиента и попробуйте снова.",
+      );
+    }
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      submitBtn.textContent = isLoading ? "Разбираем..." : "Разобрать заявку";
+    }
+
+    async function submitTriage() {
+      if (activeController) {
+        activeController.abort();
+      }
+
+      const controller = new AbortController();
+      activeController = controller;
+      setLoading(true);
+
+      try {
+        const response = await fetch("/api/triage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: messageInput.value }),
+          signal: controller.signal,
+        });
+
+        let payload = null;
+        try {
+          payload = await response.json();
+        } catch {
+          payload = null;
+        }
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        if (response.status === 400 && payload?.status === "invalid_input") {
+          renderInvalidInput();
+          return;
+        }
+
+        if (
+          response.ok &&
+          payload?.status === "ready" &&
+          typeof payload.topic === "string" &&
+          typeof payload.draft === "string" &&
+          payload.draft.trim().length > 0
+        ) {
+          renderReady(payload.topic, payload.draft);
+          return;
+        }
+
+        renderManualReview();
+      } catch (error) {
+        if (error?.name === "AbortError") {
+          return;
+        }
+        renderManualReview(
+          "Не удалось получить ответ от сервиса разбора. Повторите попытку или разберите заявку вручную.",
+        );
+      } finally {
+        if (activeController === controller) {
+          activeController = null;
+          setLoading(false);
+        }
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
       event.preventDefault();
-      const reply = await fetch("/api/triage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: document.querySelector("#message").value }),
+      submitTriage();
+    });
+
+    messageInput.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        submitTriage();
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      if (activeController) {
+        activeController.abort();
+        activeController = null;
+        setLoading(false);
+      }
+      messageInput.value = "";
+      clearDraftAndTopic();
+      resultPanel.hidden = true;
+      messageInput.focus();
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const draft = draftValue.value;
+      if (!draft) return;
+      try {
+        await navigator.clipboard.writeText(draft);
+        copyBtn.textContent = "Скопировано";
+        setTimeout(() => {
+          copyBtn.textContent = "Скопировать черновик";
+        }, 1500);
+      } catch {
+        copyBtn.textContent = "Не удалось скопировать";
+      }
+    });
+
+    document.querySelectorAll(".chip[data-sample]").forEach((button) => {
+      button.addEventListener("click", () => {
+        messageInput.value = button.dataset.sample ?? "";
+        messageInput.focus();
       });
-      result.textContent = JSON.stringify(await reply.json(), null, 2);
     });
   </script>
 </body>
